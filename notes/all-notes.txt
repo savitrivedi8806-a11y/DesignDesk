@@ -1,0 +1,465 @@
+ROLE WISE PERMISSION DISTRIBUTION
+
++--------------------+------------------------------+------------------------------+
+| Module             | Admin                        | Customer                     |
++--------------------+------------------------------+------------------------------+
+| Account and        | Create, edit and deactivate  | View and edit own profile,   |
+| profile            | customer accounts            | change password              |
++--------------------+------------------------------+------------------------------+
+| Enquiries /        | Create, view, edit, delete   | View own requirements        |
+| first meeting      | meeting notes and            |                              |
+|                    | requirements                 |                              |
++--------------------+------------------------------+------------------------------+
+| Projects           | Create, assign, edit,        | View own projects only       |
+|                    | archive; view all            |                              |
++--------------------+------------------------------+------------------------------+
+| Designs (layouts,  | Upload, edit, delete, send   | View own, approve or         |
+| 3D views)          | for review                   | request changes              |
++--------------------+------------------------------+------------------------------+
+| Change requests    | View all, reply, update      | Create, view own, edit or    |
+|                    | status                       | cancel while pending         |
++--------------------+------------------------------+------------------------------+
+| Quotations         | Create, edit, send           | View own, approve or reject  |
++--------------------+------------------------------+------------------------------+
+| Designers          | Add, edit, remove, assign    | View assigned designer's     |
+|                    | to projects                  | name and contact             |
++--------------------+------------------------------+------------------------------+
+| Materials          | Manage stock, cost,          | View materials selected for  |
+|                    | supplier; assign to projects | own project, without         |
+|                    |                              | supplier or cost price       |
++--------------------+------------------------------+------------------------------+
+| Expenses           | Add, edit, delete, view      | No access                    |
+|                    | reports                      |                              |
++--------------------+------------------------------+------------------------------+
+| Payments           | Record payments, generate    | View own invoices and        |
+|                    | invoices                     | payment status               |
++--------------------+------------------------------+------------------------------+
+| Progress           | Update stages, upload site   | View own timeline and photos |
+|                    | photos                       |                              |
++--------------------+------------------------------+------------------------------+
+| Handover           | Prepare checklist, mark      | Confirm handover, give       |
+|                    | project complete             | feedback                     |
++--------------------+------------------------------+------------------------------+
+| Dashboard          | All projects, expenses and   | Own project status and       |
+|                    | pending requests             | pending approvals            |
++--------------------+------------------------------+------------------------------+
+
+
+________________________________________________________________________________________________________________________________________________
+
+					COLLECTIONS
+________________________________________________________________________________________________________________________________________________
+
+
+
+DESIGNDESK - MONGODB COLLECTIONS
+
++----+--------------------+--------------------------------------+
+| No | Collection         | Used for                             |
++----+--------------------+--------------------------------------+
+|  1 | users              | Admin and customer accounts          |
+|  2 | enquiries          | First meeting notes, requirements    |
+|  3 | projects           | Project and designer details         |
+|  4 | designs            | Layouts and 3D views                 |
+|  5 | changerequests     | Changes asked by customer            |
+|  6 | quotations         | Quotations                           |
+|  7 | materials          | Stock, cost, supplier                |
+|  8 | projectmaterials   | Materials used in each project       |
+|  9 | expenses           | Project expenses                     |
+| 10 | invoices           | Invoices and payments received       |
+| 11 | progress           | Work stages and site photos          |
+| 12 | handovers          | Checklist and feedback               |
++----+--------------------+--------------------------------------+
+
+Note: MongoDB adds _id to every document automatically.
+Ref means it stores the _id of another collection.
+
+
+1. users
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| name             | String   | required                         |
+| email            | String   | required, unique                 |
+| password         | String   | store hashed, never plain text   |
+| phone            | String   |                                  |
+| address          | String   |                                  |
+| role             | String   | admin / customer                 |
+| isActive         | Boolean  | false = deactivated              |
++------------------+----------+----------------------------------+
+
+2. enquiries
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| customerId       | ObjectId | Ref users                        |
+| meetingDate      | Date     |                                  |
+| meetingNotes     | String   | admin only                       |
+| requirements     | String   | customer can view                |
+| budget           | Number   |                                  |
+| status           | String   | new / converted / closed         |
++------------------+----------+----------------------------------+
+
+3. projects
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| title            | String   | required                         |
+| customerId       | ObjectId | Ref users                        |
+| enquiryId        | ObjectId | Ref enquiries                    |
+| designerName     | String   | customer can view                |
+| designerPhone    | String   | customer can view                |
+| siteAddress      | String   |                                  |
+| startDate        | Date     |                                  |
+| endDate          | Date     |                                  |
+| status           | String   | planning / ongoing / completed   |
+| isArchived       | Boolean  | default false                    |
++------------------+----------+----------------------------------+
+
+4. designs
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| projectId        | ObjectId | Ref projects                     |
+| title            | String   |                                  |
+| type             | String   | layout / 3d                      |
+| fileUrl          | String   | link to uploaded file            |
+| status           | String   | draft / in review / approved /   |
+|                  |          | changes requested                |
++------------------+----------+----------------------------------+
+
+5. changerequests
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| projectId        | ObjectId | Ref projects                     |
+| designId         | ObjectId | Ref designs (optional)           |
+| customerId       | ObjectId | Ref users                        |
+| description      | String   | required                         |
+| adminReply       | String   |                                  |
+| status           | String   | pending / accepted / rejected /  |
+|                  |          | done / cancelled                 |
++------------------+----------+----------------------------------+
+
+6. quotations
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| projectId        | ObjectId | Ref projects                     |
+| items            | Array    | description, quantity, price     |
+| totalAmount      | Number   |                                  |
+| status           | String   | draft / sent / approved /        |
+|                  |          | rejected                         |
++------------------+----------+----------------------------------+
+
+7. materials
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| name             | String   | required                         |
+| category         | String   |                                  |
+| unit             | String   | piece / sq ft / litre            |
+| stockQty         | Number   |                                  |
+| costPrice        | Number   | hide from customer               |
+| supplierName     | String   | hide from customer               |
+| supplierPhone    | String   | hide from customer               |
++------------------+----------+----------------------------------+
+
+8. projectmaterials
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| projectId        | ObjectId | Ref projects                     |
+| materialId       | ObjectId | Ref materials                    |
+| quantity         | Number   |                                  |
++------------------+----------+----------------------------------+
+
+9. expenses
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| projectId        | ObjectId | Ref projects                     |
+| title            | String   |                                  |
+| category         | String   | material / labour / transport    |
+| amount           | Number   |                                  |
+| date             | Date     |                                  |
++------------------+----------+----------------------------------+
+
+10. invoices
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| invoiceNo        | String   | unique                           |
+| projectId        | ObjectId | Ref projects                     |
+| amount           | Number   |                                  |
+| dueDate          | Date     |                                  |
+| payments         | Array    | amount, date, method             |
+| status           | String   | unpaid / partial / paid          |
++------------------+----------+----------------------------------+
+
+11. progress
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| projectId        | ObjectId | Ref projects                     |
+| stage            | String   | e.g. flooring, painting          |
+| status           | String   | pending / ongoing / done         |
+| photos           | Array    | photo links                      |
+| date             | Date     |                                  |
++------------------+----------+----------------------------------+
+
+12. handovers
++------------------+----------+----------------------------------+
+| Field            | Type     | Notes                            |
++------------------+----------+----------------------------------+
+| projectId        | ObjectId | Ref projects                     |
+| checklist        | Array    | item, isDone                     |
+| handoverDate     | Date     |                                  |
+| customerConfirmed| Boolean  | default false                    |
+| rating           | Number   | 1 to 5                           |
+| feedback         | String   |                                  |
++------------------+----------+----------------------------------+
+
+________________________________________________________________________________________________________________________________________________
+
+					FOLDER STRUCTURE
+________________________________________________________________________________________________________________________________________________
+designdesk/
+│
+├── backend/                        # Node + Express + MongoDB
+│   ├── .gitignore                  # node_modules, .env, uploads
+│   ├── .env                        # PORT, MONGO_URI, JWT_SECRET
+│   ├── .env.example
+│   ├── package.json
+│   ├── index.js
+│   ├── app.js
+│   │
+│   ├── config/
+│   │   └── db.js
+│   │
+│   ├── models/
+│   │   ├── User.js
+│   │   ├── Enquiry.js
+│   │   ├── Project.js
+│   │   ├── Design.js
+│   │   ├── ChangeRequest.js
+│   │   ├── Quotation.js
+│   │   ├── Material.js
+│   │   ├── ProjectMaterial.js
+│   │   ├── Expense.js
+│   │   ├── Invoice.js
+│   │   ├── Progress.js
+│   │   └── Handover.js
+│   │
+│   ├── controllers/
+│   │   ├── authController.js
+│   │   ├── userController.js
+│   │   ├── enquiryController.js
+│   │   ├── projectController.js
+│   │   ├── designController.js
+│   │   ├── changeRequestController.js
+│   │   ├── quotationController.js
+│   │   ├── materialController.js
+│   │   ├── projectMaterialController.js
+│   │   ├── expenseController.js
+│   │   ├── invoiceController.js
+│   │   ├── progressController.js
+│   │   ├── handoverController.js
+│   │   └── dashboardController.js
+│   │
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   ├── userRoutes.js
+│   │   ├── enquiryRoutes.js
+│   │   ├── projectRoutes.js
+│   │   ├── designRoutes.js
+│   │   ├── changeRequestRoutes.js
+│   │   ├── quotationRoutes.js
+│   │   ├── materialRoutes.js
+│   │   ├── projectMaterialRoutes.js
+│   │   ├── expenseRoutes.js
+│   │   ├── invoiceRoutes.js
+│   │   ├── progressRoutes.js
+│   │   ├── handoverRoutes.js
+│   │   └── dashboardRoutes.js
+│   │
+│   ├── middleware/
+│   │   ├── authMiddleware.js
+│   │   ├── roleMiddleware.js
+│   │   ├── ownership.js
+│   │   ├── uploadMiddleware.js
+│   │   ├── validate.js
+│   │   └── errorMiddleware.js
+│   │
+│   ├── validators/
+│   │   ├── authValidator.js
+│   │   ├── userValidator.js
+│   │   ├── enquiryValidator.js
+│   │   ├── projectValidator.js
+│   │   ├── changeRequestValidator.js
+│   │   ├── quotationValidator.js
+│   │   └── invoiceValidator.js
+│   │
+│   ├── utils/
+│   │   ├── generateToken.js
+│   │   ├── generateInvoiceNo.js
+│   │   ├── asyncHandler.js
+│   │   ├── apiError.js
+│   │   └── hideFields.js
+│   │
+│   ├── seeders/
+│   │   ├── index.js                # runs seeders in order
+│   │   ├── UserSeeder.js
+│   │   ├── EnquirySeeder.js
+│   │   ├── ProjectSeeder.js
+│   │   ├── DesignSeeder.js
+│   │   ├── ChangeRequestSeeder.js
+│   │   ├── QuotationSeeder.js
+│   │   ├── MaterialSeeder.js
+│   │   ├── ProjectMaterialSeeder.js
+│   │   ├── ExpenseSeeder.js
+│   │   ├── InvoiceSeeder.js
+│   │   ├── ProgressSeeder.js
+│   │   └── HandoverSeeder.js
+│   │
+│   └── uploads/
+│       ├── designs/
+│       └── site-photos/
+│
+└── frontend/                       # React (Vite)
+    ├── .gitignore                  # node_modules, .env, dist
+    ├── .env                        # VITE_API_URL
+    ├── package.json
+    ├── index.html
+    ├── vite.config.js
+    ├── public/
+    │
+    └── src/
+        ├── main.jsx
+        ├── App.jsx
+        ├── index.css
+        │
+        ├── api/
+        │   ├── axios.js
+        │   ├── authApi.js
+        │   ├── userApi.js
+        │   ├── enquiryApi.js
+        │   ├── projectApi.js
+        │   ├── designApi.js
+        │   ├── changeRequestApi.js
+        │   ├── quotationApi.js
+        │   ├── materialApi.js
+        │   ├── projectMaterialApi.js
+        │   ├── expenseApi.js
+        │   ├── invoiceApi.js
+        │   ├── progressApi.js
+        │   ├── handoverApi.js
+        │   └── dashboardApi.js
+        │
+        ├── context/
+        │   └── AuthContext.jsx
+        │
+        ├── hooks/
+        │   └── useAuth.js
+        │
+        ├── routes/
+        │   ├── AppRoutes.jsx
+        │   └── ProtectedRoute.jsx
+        │
+        ├── components/
+        │   ├── common/
+        │   │   ├── Button.jsx
+        │   │   ├── Table.jsx
+        │   │   ├── Modal.jsx
+        │   │   ├── ConfirmDialog.jsx
+        │   │   └── Loader.jsx
+        │   └── layout/
+        │       ├── Navbar.jsx
+        │       ├── Sidebar.jsx
+        │       ├── AdminLayout.jsx
+        │       └── CustomerLayout.jsx
+        │
+        ├── pages/
+        │   ├── auth/
+        │   │   └── Login.jsx
+        │   │
+        │   ├── admin/
+        │   │   ├── Dashboard.jsx
+        │   │   ├── customers/
+        │   │   │   ├── CustomerList.jsx
+        │   │   │   ├── CustomerForm.jsx
+        │   │   │   └── CustomerDetails.jsx
+        │   │   ├── enquiries/
+        │   │   │   ├── EnquiryList.jsx
+        │   │   │   ├── EnquiryForm.jsx
+        │   │   │   └── EnquiryDetails.jsx
+        │   │   ├── projects/
+        │   │   │   ├── ProjectList.jsx
+        │   │   │   ├── ProjectForm.jsx
+        │   │   │   └── ProjectDetails.jsx
+        │   │   ├── designs/
+        │   │   │   ├── DesignList.jsx
+        │   │   │   ├── DesignForm.jsx
+        │   │   │   └── DesignDetails.jsx
+        │   │   ├── changeRequests/
+        │   │   │   ├── ChangeRequestList.jsx
+        │   │   │   └── ChangeRequestDetails.jsx
+        │   │   ├── quotations/
+        │   │   │   ├── QuotationList.jsx
+        │   │   │   ├── QuotationForm.jsx
+        │   │   │   └── QuotationDetails.jsx
+        │   │   ├── materials/
+        │   │   │   ├── MaterialList.jsx
+        │   │   │   ├── MaterialForm.jsx
+        │   │   │   └── AssignMaterials.jsx
+        │   │   ├── expenses/
+        │   │   │   ├── ExpenseList.jsx
+        │   │   │   ├── ExpenseForm.jsx
+        │   │   │   └── ExpenseReports.jsx
+        │   │   ├── payments/
+        │   │   │   ├── InvoiceList.jsx
+        │   │   │   ├── InvoiceForm.jsx
+        │   │   │   ├── InvoiceDetails.jsx
+        │   │   │   └── PaymentForm.jsx
+        │   │   ├── progress/
+        │   │   │   ├── ProgressList.jsx
+        │   │   │   └── ProgressForm.jsx
+        │   │   └── handover/
+        │   │       ├── HandoverList.jsx
+        │   │       ├── ChecklistForm.jsx
+        │   │       └── HandoverDetails.jsx
+        │   │
+        │   └── customer/
+        │       ├── Dashboard.jsx
+        │       ├── profile/
+        │       │   ├── Profile.jsx
+        │       │   ├── EditProfile.jsx
+        │       │   └── ChangePassword.jsx
+        │       ├── requirements/
+        │       │   └── MyRequirements.jsx
+        │       ├── projects/
+        │       │   ├── MyProjects.jsx
+        │       │   └── ProjectDetails.jsx
+        │       ├── designs/
+        │       │   ├── DesignList.jsx
+        │       │   └── DesignDetails.jsx
+        │       ├── changeRequests/
+        │       │   ├── ChangeRequestList.jsx
+        │       │   ├── ChangeRequestForm.jsx
+        │       │   └── ChangeRequestDetails.jsx
+        │       ├── quotations/
+        │       │   ├── QuotationList.jsx
+        │       │   └── QuotationDetails.jsx
+        │       ├── materials/
+        │       │   └── ProjectMaterials.jsx
+        │       ├── payments/
+        │       │   ├── InvoiceList.jsx
+        │       │   └── InvoiceDetails.jsx
+        │       ├── progress/
+        │       │   └── ProgressTimeline.jsx
+        │       └── handover/
+        │           └── Handover.jsx
+        │
+        └── utils/
+            ├── formatDate.js
+            └── formatCurrency.js

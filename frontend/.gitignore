@@ -1,0 +1,13 @@
+# installed packages (restored with npm install)
+node_modules/
+
+# environment variables
+.env
+
+# production build output
+dist/
+
+# logs and system files
+*.log
+.DS_Store
+Thumbs.db
