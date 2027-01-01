@@ -14,4 +14,4 @@ exports.login = asyncHandler(async (req, res) => {
   res.json({ token: generateToken(user), user: hide(user, ["password"]) });
 });
 
-exports.me = (req, res) => res.json(hide(req.user, ["password"]));
+exports.me = (req, res) => res.json(hide(req.user, ["password"])) ;
